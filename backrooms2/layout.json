@@ -1,6 +1,6 @@
 {
   "start": "entrance",
-  "treasure_name": "exit.jpg",
+  "image_name": "exit.jpg",
   "rooms": {
     "entrance": {"doors": {"left": "pit",      "right": "hall"}},
     "hall":     {"doors": {"left": "gallery",  "right": "entrance"}},
@@ -8,6 +8,6 @@
     "gallery":  {"doors": {"left": "pit",      "right": "crypt"}},
     "crypt":    {"doors": {"left": "hall",     "right": "antechamber"}},
     "antechamber": {"doors": {"left": "vault", "right": "gallery"}},
-    "vault":    {"treasure": true}
+    "vault":    {"image": true}
   }
 }
