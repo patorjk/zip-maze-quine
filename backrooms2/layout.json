@@ -1,0 +1,13 @@
+{
+  "start": "entrance",
+  "treasure_name": "treasure.jpg",
+  "rooms": {
+    "entrance": {"doors": {"left": "pit",      "right": "hall"}},
+    "hall":     {"doors": {"left": "gallery",  "right": "entrance"}},
+    "pit":      {"doors": {"left": "pit",      "right": "entrance"}},
+    "gallery":  {"doors": {"left": "pit",      "right": "crypt"}},
+    "crypt":    {"doors": {"left": "hall",     "right": "antechamber"}},
+    "antechamber": {"doors": {"left": "vault", "right": "gallery"}},
+    "vault":    {"treasure": true}
+  }
+}
