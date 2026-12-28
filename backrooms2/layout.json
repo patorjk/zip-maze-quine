@@ -1,6 +1,6 @@
 {
   "start": "entrance",
-  "treasure_name": "treasure.jpg",
+  "treasure_name": "exit.jpg",
   "rooms": {
     "entrance": {"doors": {"left": "pit",      "right": "hall"}},
     "hall":     {"doors": {"left": "gallery",  "right": "entrance"}},
