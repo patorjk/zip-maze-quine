@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """
 make_maze.py - build a "zip maze": a zip file whose rooms are zip files that
-contain each other, cycles included, with one path leading to a treasure.
+contain each other, cycles included, with one path leading to an image.
 
-    python3 make_maze.py layout.json treasure.jpg -o maze.zip
+    python3 make_maze.py                              # layout.json + exit.jpg -> maze.zip
+    python3 make_maze.py my_layout.json -i photo.jpg -o my_maze.zip
+
+Whatever image you pass in, it is named exit.jpg inside the maze (change that
+with "image_name" in the layout).
 
 How it works (short version)
 ----------------------------
@@ -166,7 +170,7 @@ def quine_core(P, S):
     """DEFLATE blocks that print  P + (these blocks) + S,  given that the
     bytes S come right after them in the stream.  Byte-level generalisation of
     Russ Cox's L/R table, with variable-size repeat units."""
-    if len(P) + 5 > WINDOW: raise SizeError(len(P) + 5 - WINDOW, "prefix (treasure) too large")
+    if len(P) + 5 > WINDOW: raise SizeError(len(P) + 5 - WINDOW, "image too large")
     H1 = hdr(len(P) + 5)
     Rp = rep(len(P) + 5, len(P) + 5)
     h3 = hdr(len(Rp) + 5)
@@ -252,7 +256,7 @@ class Maze:
             data = text.encode(); n = fname.encode(); c = zlib.crc32(data)
             cd.append(central_entry(n, c, len(data), len(data), 0, self.ulen + len(notes)))
             notes += local_header(n, c, len(data), len(data), 0) + data
-        if not cd: sys.exit(f"room {room!r} is empty: give it doors, files or the treasure")
+        if not cd: sys.exit(f"room {room!r} is empty: give it doors, files or the image")
         cd[0] = cd[0][:30] + struct.pack("<H", len(extra)) + cd[0][32:] + extra
         cd = b"".join(cd)
         return notes + cd + end_record(cd.count(b"PK\x01\x02"), len(cd), self.ulen + len(notes))
@@ -364,26 +368,36 @@ class Maze:
 
 
 def main():
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser(description="Build a zip maze.")
-    ap.add_argument("layout"); ap.add_argument("treasure")
+    ap.add_argument("layout", nargs="?", default=os.path.join(here, "layout.json"),
+                    help="maze layout (default: layout.json next to this script)")
+    ap.add_argument("-i", "--image", default=os.path.join(here, "exit.jpg"),
+                    help="image hidden at the end of the maze (default: exit.jpg next to this script)")
     ap.add_argument("-o", "--output", default="maze.zip")
     ap.add_argument("--dump-rooms", metavar="DIR", help="also write every room file (for testing)")
     a = ap.parse_args()
-    layout = json.load(open(a.layout)); treasure = open(a.treasure, "rb").read()
-    tname = layout.get("treasure_name", "treasure.jpg")
+    layout = json.load(open(a.layout)); treasure = open(a.image, "rb").read()
+    # the image is always called this inside the maze, whatever file was passed in
+    tname = layout.get("image_name", layout.get("treasure_name", "exit.jpg"))
+    for spec in layout["rooms"].values():                 # "image": true marks the room that holds it
+        if spec.get("image"): spec["treasure"] = True
+    if not any(spec.get("treasure") for spec in layout["rooms"].values()):
+        sys.exit('No room holds the image: add "image": true to one room in the layout.')
     try:
         maze = Maze(layout, tname, treasure)
     except SizeError as e:
         sys.exit(f"Doesn't fit: {e.what} (over by about {e.over} bytes). "
-                 f"Treasure is {len(treasure)} bytes; use a smaller image or fewer doors.")
+                 f"The image is {len(treasure)} bytes; use a smaller image or fewer doors.")
     rooms = maze.files()
     open(a.output, "wb").write(rooms[maze.start])
     spare = WINDOW - max(maze.c + maze.tlen[t] + 5 + 60 for _, t in maze.doors)
     print(f"{a.output}: {len(rooms[maze.start]):,} bytes, {len(maze.names)} rooms, "
-          f"{len(maze.doors)} distinct doors, core {maze.c:,} bytes, "
-          f"room left for ~{max(spare, 0):,} more treasure bytes")
+          f"{len(maze.doors)} distinct doors, {tname} is {len(treasure):,} bytes, "
+          f"room left for ~{max(spare, 0):,} more image bytes")
     if a.dump_rooms:
-        import os; os.makedirs(a.dump_rooms, exist_ok=True)
+        os.makedirs(a.dump_rooms, exist_ok=True)
         for r, data in rooms.items(): open(os.path.join(a.dump_rooms, r + ".zip"), "wb").write(data)
 
 if __name__ == "__main__":
